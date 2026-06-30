@@ -1,0 +1,315 @@
+{
+  "info": {
+    "_postman_id": "63872d42-2b7e-4b43-a706-42dad736e63d",
+    "name": "Vehicle Maintenance API",
+    "description": "Pengujian end-to-end Laravel JWT, Vehicle, dan MaintenanceRecord. Jalankan folder secara berurutan.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Status code berada pada rentang 2xx', function () {",
+          "  pm.expect(pm.response.code).to.be.within(200, 299);",
+          "});",
+          "pm.test('Response JSON memiliki success=true', function () {",
+          "  const json = pm.response.json();",
+          "  pm.expect(json).to.have.property('success', true);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Authentication",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('test_email', `postman.${Date.now()}@example.com`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman User\",\n  \"email\": \"{{test_email}}\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            },
+            "url": "{{base_url}}/auth/register"
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('JWT diterima', function () { pm.expect(json.data.token).to.be.a('string').and.not.empty; });",
+                  "pm.environment.set('access_token', json.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/auth/me"
+          }
+        },
+        {
+          "name": "Refresh",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('JWT baru diterima', function () { pm.expect(json.data.token).to.be.a('string').and.not.empty; });",
+                  "pm.environment.set('access_token', json.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/auth/refresh"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Vehicles",
+      "item": [
+        {
+          "name": "Get All Vehicles",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/vehicles"
+          }
+        },
+        {
+          "name": "Create Vehicle",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const number = Math.floor(Math.random() * 9000) + 1000;",
+                  "pm.environment.set('license_plate', `DD ${number} PM`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Vehicle ID tersimpan', function () { pm.expect(json.data.id).to.be.a('number'); });",
+                  "pm.environment.set('vehicle_id', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mobil Postman\",\n  \"vehicle_type\": \"car\",\n  \"brand\": \"Toyota\",\n  \"model\": \"Avanza\",\n  \"license_plate\": \"{{license_plate}}\",\n  \"production_year\": 2022\n}"
+            },
+            "url": "{{base_url}}/vehicles"
+          }
+        },
+        {
+          "name": "Show Vehicle",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/vehicles/{{vehicle_id}}"
+          }
+        },
+        {
+          "name": "Update Vehicle",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Mobil Postman Diperbarui\",\n  \"vehicle_type\": \"car\",\n  \"brand\": \"Toyota\",\n  \"model\": \"Avanza\",\n  \"license_plate\": \"{{license_plate}}\",\n  \"production_year\": 2022\n}"
+            },
+            "url": "{{base_url}}/vehicles/{{vehicle_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Maintenance Records",
+      "item": [
+        {
+          "name": "Get All Maintenance Records",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/maintenance-records"
+          }
+        },
+        {
+          "name": "Filter by Vehicle",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/maintenance-records?vehicle_id={{vehicle_id}}"
+          }
+        },
+        {
+          "name": "Create Maintenance Record",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const current = new Date();",
+                  "const next = new Date(current);",
+                  "next.setMonth(next.getMonth() + 6);",
+                  "pm.environment.set('maintenance_date', current.toISOString().slice(0, 10));",
+                  "pm.environment.set('next_service_date', next.toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Maintenance ID tersimpan', function () { pm.expect(json.data.id).to.be.a('number'); });",
+                  "pm.environment.set('maintenance_record_id', json.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicle_id\": {{vehicle_id}},\n  \"maintenance_date\": \"{{maintenance_date}}\",\n  \"maintenance_type\": \"oil_change\",\n  \"description\": \"Ganti oli mesin dan filter melalui Postman.\",\n  \"cost\": 350000,\n  \"odometer\": 25000,\n  \"next_service_date\": \"{{next_service_date}}\"\n}"
+            },
+            "url": "{{base_url}}/maintenance-records"
+          }
+        },
+        {
+          "name": "Show Maintenance Record",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/maintenance-records/{{maintenance_record_id}}"
+          }
+        },
+        {
+          "name": "Update Maintenance Record",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicle_id\": {{vehicle_id}},\n  \"maintenance_date\": \"{{maintenance_date}}\",\n  \"maintenance_type\": \"routine_service\",\n  \"description\": \"Servis berkala diperbarui melalui Postman.\",\n  \"cost\": 500000,\n  \"odometer\": 25500,\n  \"next_service_date\": \"{{next_service_date}}\"\n}"
+            },
+            "url": "{{base_url}}/maintenance-records/{{maintenance_record_id}}"
+          }
+        },
+        {
+          "name": "Delete Maintenance Record",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/maintenance-records/{{maintenance_record_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Cleanup",
+      "item": [
+        {
+          "name": "Delete Vehicle",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/vehicles/{{vehicle_id}}"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/auth/logout"
+          }
+        }
+      ]
+    }
+  ]
+}
